@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+work/
+models/*.task
+site/assets/
+*.mp4
+*.mov
+*.zip
+*access.json
+*invite.txt
