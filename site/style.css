@@ -12,3 +12,12 @@
 .finding{overflow:visible;min-height:0}.finding .thumbs img{height:230px;object-fit:contain}.finding p{line-height:1.85}
 #analysisDetails{max-height:none;overflow:visible}.moment-list{display:grid;gap:8px;margin:14px 0}.moment-list button{white-space:normal;text-align:left;justify-content:flex-start}
 @media(max-width:850px){.inspector{min-height:400px}.finding .thumbs img{height:210px}}
+
+/* Keep reference videos alongside the long review list on desktop. */
+@media(min-width:851px){
+ .workspace-grid{align-items:start}
+ .stage{position:sticky;top:12px;align-self:start;max-height:calc(100dvh - 24px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-bottom:6px;background:var(--paper)}
+ .stage .video-card{height:clamp(200px,calc(100dvh - 455px),530px)}
+ .stage .video-grid.single .video-card{height:clamp(200px,calc(100dvh - 475px),510px)}
+}
+@media(max-width:850px){.stage{position:static;max-height:none;overflow:visible}}
