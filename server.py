@@ -197,7 +197,13 @@ def personal(job,payload):
    else:intervals.append([begin,finish,high])
   for begin,finish,evidence in intervals:
    part='手臂' if '臂' in name else '腿部'
-   findings.append(dict(id=uuid.uuid4().hex,source='ai',status='pending',category=f'{name}方向差异 · 局部可见',start=round(begin,3),end=round(finish,3),note=f'在此段至少3个采样时刻，{name}的可见方向与参考存在差异。仅评价这个部位，未看清的部位不作判断；视角、身体转向和节奏偏移也可能造成差异，请回看确认。',body=part,images=[im for im in [still(payload['teacher'],begin),still(payload['student'],begin+offset)] if im],imageTimes=[begin,begin+offset]))
+   peak,peak_value=max(evidence,key=lambda item:item[1]['angle'])
+   moments=[]
+   for tm,measurement in sorted(evidence,key=lambda item:item[0]):
+    if not moments or tm-moments[-1]['time']>=.5:
+     moments.append({'time':round(tm,3),'studentTime':round(tm+offset,3),'text':f'{name}与导师的肢段方向相差约 {measurement["angle"]:.0f}°'})
+   moments=moments[:8]
+   findings.append(dict(id=uuid.uuid4().hex,source='ai',status='pending',category=f'{name}方向差异',start=round(begin,3),end=round(finish,3),note=f'导师 {peak:.2f} 秒 / 练习 {peak+offset:.2f} 秒：{name}方向与参考相差约 {peak_value["angle"]:.0f}°，此处差异较明显。下方列出这个片段中不同时间的变化，点击可定位回看。角度来自二维画面，视角和身体转向会影响数值。',body=part,moments=moments,evidenceTime=peak,images=[im for im in [still(payload['teacher'],peak),still(payload['student'],peak+offset)] if im],imageTimes=[peak,peak+offset]))
  for begin,finish,failed in segments(rows,lambda r:r['metric'] is None,.66):
   missing_a=sum(r['a'] is None for r in failed);missing_b=sum(r['b'] is None for r in failed)
   reason=('导师人物定位未成功' if missing_a else '')+('；' if missing_a and missing_b else '')+('练习者人物定位未成功' if missing_b else '')
@@ -217,9 +223,9 @@ def personal(job,payload):
 def team(job,payload):
  key=payload['video'];meta=metadata(resolve(key));start=max(0,float(payload.get('start',0)));end=min(meta['duration'],start+30,float(payload.get('end',start+20)));cap=cv2.VideoCapture(str(resolve(key)))
  anchors=payload['targets']
- if not 2<=len(anchors)<=6:raise ValueError('请选择 2–6 位成员')
+ if not 2<=len(anchors)<=12:raise ValueError('请选择 2–12 位成员')
  tracks={i:np.array(v) for i,v in enumerate(anchors)};last={i:start for i in tracks};rows=[]
- with detector(6) as model:
+ with detector(max(6,len(anchors))) as model:
   times=np.arange(start,end,1/6)
   for ii,t in enumerate(times):
    ok,f=read_sample(cap,t,meta['fps'])
@@ -291,10 +297,27 @@ class Handler(SimpleHTTPRequestHandler):
    key=path.rsplit('/',1)[-1]
    try:p=resolve(key)
    except ValueError:return self.send_error(404)
-   self.send_response(200);self.send_header('Content-Type','video/mp4');self.send_header('Content-Length',str(p.stat().st_size));self.end_headers()
+   size=p.stat().st_size;start=0;end=size-1;partial=False
+   header=self.headers.get('Range','')
+   if header:
+    match=re.fullmatch(r'bytes=(\d*)-(\d*)',header)
+    if not match:return self.send_error(416)
+    first,last=match.groups()
+    if first:start=int(first);end=min(end,int(last)) if last else end
+    elif last:start=max(0,size-int(last))
+    if start>=size or start>end:
+     self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.end_headers();return
+    partial=True
+   self.send_response(206 if partial else 200);self.send_header('Content-Type','video/mp4');self.send_header('Accept-Ranges','bytes');self.send_header('Content-Length',str(end-start+1))
+   if partial:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+   self.end_headers()
    try:
     with p.open('rb') as f:
-     while data:=f.read(1024*1024):self.wfile.write(data)
+     f.seek(start);remaining=end-start+1
+     while remaining:
+      data=f.read(min(65536,remaining))
+      if not data:break
+      self.wfile.write(data);remaining-=len(data)
    except (BrokenPipeError,ConnectionResetError):pass
    return
   if path.startswith('/downloads/'):
@@ -326,7 +349,7 @@ class Handler(SimpleHTTPRequestHandler):
    if path=='/api/detect':
     cap=cv2.VideoCapture(str(resolve(data['key'])));tm=max(0,float(data.get('time',0)));cap.set(cv2.CAP_PROP_POS_MSEC,tm*1000);ok,f=cap.read();cap.release()
     if not ok:raise ValueError('该时刻无法读取画面')
-    with MODEL_LOCK,detector(6) as model:ps=detect(model,f,0)
+    with MODEL_LOCK,detector(12) as model:ps=detect(model,f,0)
     return self.json({'people':[{'point':centre(p).tolist(),'points':encode(p)} for p in ps]})
    if path=='/api/align':return self.json(audio_offset(data['teacher'],data['student']))
    if path=='/api/analyze':

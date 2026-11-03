@@ -5,3 +5,10 @@
 .pick-stage{display:flex;justify-content:center;align-items:center}.pick-stage canvas{width:auto;height:56vh;max-width:100%;max-height:56vh;object-fit:contain}
 #reportDialog{width:min(900px,95vw);padding:24px}.report-toolbar{display:flex;gap:12px;align-items:center;position:sticky;top:0;background:white;padding-bottom:16px;z-index:2}.report-toolbar b{margin-right:auto}#reportDocument{font-size:13px;color:#364033}#reportDocument h1{font-weight:400;color:#eb6846;font-size:27px;margin:20px 0}#reportDocument article{border-top:1px solid #deded4;padding:18px 0;break-inside:avoid}#reportDocument p{white-space:pre-wrap;line-height:1.8}#reportDocument img{width:42%;height:210px;object-fit:contain;background:#f4f4ef;margin:10px 10px 0 0;border-radius:5px}@media print{body{background:white}.sidebar,main,body>dialog:not(#reportDialog),#toast{display:none!important}#reportDialog{display:block!important;position:static;width:auto;max-width:none;height:auto;max-height:none;overflow:visible;border:0;box-shadow:none;margin:0;padding:0}#reportDialog::backdrop{display:none}.report-toolbar{display:none!important}#reportDocument{margin:8mm}#reportDocument img{height:170px}}
 @media(max-width:560px){.account{display:flex;position:absolute;top:13px;right:12px;border:0;margin:0;padding:6px;width:auto;gap:5px;font-size:10px}.account small,.account .gear{display:none}.account i{width:15px;height:15px}}
+
+/* Give evidence cards room and use page scrolling instead of nested short panes. */
+.inspector{height:auto!important;max-height:none!important;overflow:visible!important;align-self:start;min-height:760px}
+.findings,#findings{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}
+.finding{overflow:visible;min-height:0}.finding .thumbs img{height:230px;object-fit:contain}.finding p{line-height:1.85}
+#analysisDetails{max-height:none;overflow:visible}.moment-list{display:grid;gap:8px;margin:14px 0}.moment-list button{white-space:normal;text-align:left;justify-content:flex-start}
+@media(max-width:850px){.inspector{min-height:400px}.finding .thumbs img{height:210px}}
